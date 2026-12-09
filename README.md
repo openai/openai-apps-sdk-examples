@@ -40,7 +40,7 @@ The MCP servers in this demo highlight how each tool can light up widgets by com
 - `kitchen_sink_server_node/` – Node MCP server for the kitchen-sink-lite widget.
 - `kitchen_sink_server_python/` – Python MCP server for the kitchen-sink-lite widget.
 - `authenticated_server_python/` – Python MCP server that demonstrates authenticated tool calls.
-- `build-all.mts` – Vite build orchestrator that produces hashed bundles for every widget entrypoint.
+- `build-all.mts` – Vite build orchestrator that produces hashed bundles for each configured widget entrypoint.
 
 ### Pizzaz overview
 
@@ -217,7 +217,7 @@ You can then invoke tools by asking something related. For example, for the Pizz
 ## Next steps
 
 - Customize the widget data: edit the handlers in `pizzaz_server_node/src`, `pizzaz_server_python/main.py`, or the solar system server to fetch data from your systems.
-- Create your own components and add them to the gallery: drop new entries into `src/` and they will be picked up automatically by the build script.
+- Create `src/my-widget/index.tsx` (or `index.jsx`) and restart the dev server to preview it. To include it in `pnpm run build`, add `my-widget` to the `targets` array in `build-all.mts`.
 
 ### Deploy your MCP server
 
