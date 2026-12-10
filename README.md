@@ -61,8 +61,8 @@ Use it as a reference for how to wire UI to MCP tool responses and host APIs wit
 
 ## Prerequisites
 
-- Node.js 18+
-- pnpm (recommended) or npm/yarn
+- A supported Node.js LTS release, version 22.12 or newer
+- pnpm 10.24.0 (pinned in `package.json`)
 - Python 3.10+ (for the Python MCP server)
 - pre-commit for formatting
 
@@ -74,8 +74,6 @@ Clone the repository and install the workspace dependencies:
 pnpm install
 pre-commit install
 ```
-
-> Using npm or yarn? Install the root dependencies with your preferred client and adjust the commands below accordingly.
 
 ## Build the components gallery
 
