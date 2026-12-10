@@ -24,7 +24,7 @@ interface StoryInput {
   moral?: string;
 }
 
-type Phase = "waiting" | "streaming" | "complete";
+type Phase = "waiting" | "streaming" | "running" | "complete" | "cancelled";
 
 function formatStory(story: StoryInput, { fadeTrailing }: { fadeTrailing: boolean }) {
   return (
@@ -66,11 +66,19 @@ export default function App() {
     capabilities: {},
     onAppCreated: (app: McpApp) => {
       app.ontoolinputpartial = (params) => {
+        setData(null);
         setStory((params.arguments ?? null) as StoryInput | null);
         setPhase("streaming");
       };
       app.ontoolinput = (params) => {
+        setData(null);
+        setPhase("running");
         setStory((params.arguments ?? null) as StoryInput | null);
+      };
+      app.ontoolcancelled = () => {
+        setStory(null);
+        setData(null);
+        setPhase("cancelled");
       };
       app.ontoolresult = (result) => {
         setData(result.structuredContent as unknown as DemoData);
@@ -98,13 +106,17 @@ export default function App() {
   const phaseColors: Record<Phase, string> = {
     waiting: "bg-gray-100 border-gray-300 text-gray-700",
     streaming: "bg-blue-50 border-blue-300 text-blue-700",
+    running: "bg-indigo-50 border-indigo-300 text-indigo-700",
+    cancelled: "bg-gray-100 border-gray-300 text-gray-700",
     complete: "bg-green-50 border-green-300 text-green-700",
   };
 
   const phaseLabels: Record<Phase, string> = {
     waiting: "Waiting for model to call tool...",
     streaming: "Streaming input...",
+    running: "Running",
     complete: "Complete",
+    cancelled: "Cancelled",
   };
 
   return (

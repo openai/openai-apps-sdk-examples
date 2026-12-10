@@ -48,4 +48,4 @@ Server listens on `http://localhost:8000/mcp`.
 
 | Tool | API | Try saying in ChatGPT |
 |------|-----|-----------------------|
-| `streaming_tool_input` | `ontoolinputpartial` → `ontoolinput` → `ontoolresult` | "Show me how streaming tool input works" |
+| `streaming_tool_input` | Optional `ontoolinputpartial`, then `ontoolinput` and `ontoolresult`; `ontoolcancelled` clears the preview | "Show me how streaming tool input works" |
