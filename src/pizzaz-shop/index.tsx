@@ -699,14 +699,6 @@ function App() {
     }
   }, [mergeWithDefaultItems, updateWidgetState, widgetState?.cartItems]);
 
-  useEffect(() => {
-    if (wasModalViewRef.current && !isModalView && checkoutFromState) {
-      updateWidgetState({ state: null });
-    }
-
-    wasModalViewRef.current = isModalView;
-  }, [checkoutFromState, isModalView, updateWidgetState]);
-
   const adjustQuantity = useCallback(
     (id: string, delta: number) => {
       setCartItems((previousItems) => {
@@ -1131,6 +1123,15 @@ function App() {
     selectedCartItem != null && !isFullscreen;
 
   useEffect(() => {
+    const closedModal = wasModalViewRef.current && !isModalView;
+    wasModalViewRef.current = isModalView;
+
+    if (closedModal && checkoutFromState) {
+      // The state update takes effect on the next render. Don't reopen it here.
+      updateWidgetState({ state: null });
+      return;
+    }
+
     if (isCheckoutRoute) {
       return;
     }
@@ -1156,6 +1157,8 @@ function App() {
   }, [
     isCheckoutRoute,
     checkoutFromState,
+    isModalView,
+    updateWidgetState,
     openCartItemModal,
     openCheckoutModal,
     selectedCartItemId,
