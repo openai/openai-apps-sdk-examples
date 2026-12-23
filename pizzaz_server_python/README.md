@@ -17,8 +17,8 @@ pip install -r requirements.txt
 
 > **Heads up:** There is a similarly named package named `modelcontextprotocol`
 > on PyPI that is unrelated to the official MCP SDK. The requirements file
-> installs the official `mcp` distribution with its FastAPI extra so that the
-> `mcp.server.fastmcp` module is available. If you previously installed the
+> installs the official `mcp` 1.x distribution for its
+> `mcp.server.fastmcp` module. If you previously installed the
 > other project, run `pip uninstall modelcontextprotocol` before reinstalling
 > the requirements.
 
