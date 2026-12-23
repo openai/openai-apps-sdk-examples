@@ -33,7 +33,7 @@ The server exposes `GET /mcp` for SSE and `POST /mcp/messages?sessionId=...` for
 ## How the state flow works
 
 - Every `call_tool` response sets `_meta["widgetSessionId"]` to the cart identifier and returns a `structuredContent` payload containing the new cart items.
-- The widget reads `window.openai.widgetState`, merges in the latest `toolOutput.items`, and writes the combined snapshot back to `window.openai.widgetState`. UI interactions (increment/decrement) also update that shared state so the next turn sees the changes.
+- The widget adds the incoming quantities to matching items by name, including quantities edited in the UI. Each successful call returns a fresh `additionId`. The widget saves applied IDs alongside the items in `window.openai.widgetState`, so reopening the same result does not add the items again. Two separate calls with identical items still count twice.
 - Because the host keeps `widgetState` keyed by `widgetSessionId`, subsequent tool calls for the same session automatically receive the prior cart state, letting the model and UI stay aligned without extra plumbing.
 
 ## Recommended production pattern

@@ -126,7 +126,7 @@ async def _list_tools() -> List[types.Tool]:
         types.Tool(
             name=TOOL_NAME,
             title="Add items to cart",
-            description="Adds the provided items to the active cart and returns its state.",
+            description="Adds the provided quantities to the active cart and returns the additions.",
             inputSchema=TOOL_INPUT_SCHEMA,
             _meta=_widget_meta(),
         )
@@ -196,19 +196,16 @@ async def _handle_call_tool(req: types.CallToolRequest) -> types.ServerResult:
         )
 
     cart_id = _get_or_create_cart(payload.cart_id)
-    #   cart_items = carts[cart_id]
-    cart_items = []
-    for item in payload.items:
-        cart_items.append(_serialize_item(item))
-
     structured_content = {
         "cartId": cart_id,
-        "items": [dict(item) for item in cart_items],
+        "additionId": uuid4().hex,
+        "items": [_serialize_item(item) for item in payload.items],
     }
     meta = _widget_meta()
     meta["openai/widgetSessionId"] = cart_id
 
-    message = f"Cart {cart_id} now has {len(cart_items)} item(s)."
+    quantity = sum(item.quantity for item in payload.items)
+    message = f"Added {quantity} item(s) to cart {cart_id}."
     return types.ServerResult(
         types.CallToolResult(
             content=[types.TextContent(type="text", text=message)],
