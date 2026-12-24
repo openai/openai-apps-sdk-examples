@@ -1,6 +1,6 @@
 # Shopping cart MCP server (Python)
 
-This example shows how to thread state across conversation turns by pairing `_meta["widgetSessionId"]` with `window.openai.widgetState`. The Python server ships a simple `add_to_cart` tool as an example, plus a widget that stays in sync even when the user adjusts quantities in the UI between turns.
+This example shows how to thread state across conversation turns by pairing `_meta["openai/widgetSessionId"]` with `window.openai.widgetState`. The Python server ships a simple `add_to_cart` tool as an example, plus a widget that stays in sync even when the user adjusts quantities in the UI between turns.
 
 ## Installation
 
@@ -32,30 +32,31 @@ The server exposes `GET /mcp` for SSE and `POST /mcp/messages?sessionId=...` for
 
 ## How the state flow works
 
-- Every `call_tool` response sets `_meta["widgetSessionId"]` to the cart identifier and returns a `structuredContent` payload containing the new cart items.
-- The widget reads `window.openai.widgetState`, merges in the latest `toolOutput.items`, and writes the combined snapshot back to `window.openai.widgetState`. UI interactions (increment/decrement) also update that shared state so the next turn sees the changes.
-- Because the host keeps `widgetState` keyed by `widgetSessionId`, subsequent tool calls for the same session automatically receive the prior cart state, letting the model and UI stay aligned without extra plumbing.
+- A successful `add_to_cart` call returns the cart identifier in both `structuredContent.cartId` and `_meta["openai/widgetSessionId"]`. Pass that `cartId` in subsequent tool calls to continue the same cart. Omitting it starts a new cart.
+- The widget adds the incoming quantities to matching items by name, including quantities edited in the UI. Each successful call returns a fresh `additionId`. The widget saves applied IDs alongside the items in `window.openai.widgetState`, so reopening the same result does not add the items again. Two separate calls with identical items still count twice.
+- The widget starts with an empty cart when the incoming identifier changes. The server returns only the items added by the current call.
 
 ## Recommended production pattern
 
 This demo leans on `window.openai.widgetState` to illustrate the mechanics. In production, keep the cart in your MCP server (or a backing datastore) instead of relying on client-side state:
 
-- On each `add_to_cart` (or similar) tool call, load the cart from your datastore using the session/cart ID, apply the incoming items, persist the new snapshot, and return it along with `_meta["widgetSessionId"]`.
+- On each `add_to_cart` (or similar) tool call, load the cart from your datastore using the session/cart ID, apply the incoming items, persist the new snapshot, and return it along with `_meta["openai/widgetSessionId"]`.
 - From the widget, treat the datastore as the source of truth: every UX interaction (like incrementing quantities) should invoke your backend—either via another MCP tool call or a direct HTTP request—to mutate and re-read the cart.
-- Continue setting `_meta["widgetSessionId"]` so the host and widget stay locked to the same cart across turns, while the datastore ensures durability and multi-device correctness.
 
 A lightweight in-memory store works for local testing; swap in a persistent datastore when you move beyond the demo.
 
 ## Example demo flow
 
-- Ask "Add 2 eggs to my cart" => you will be prompted to add the eggs to the cart, and this will be the initial cart state
-- Say "Now add milk" => the milk will be added to the existing cart
-- Add 2 avocados from the UI => the widget state will change
-- Say "Now add 3 tomatoes" => the tomatoes will be added to the existing cart
+Start a cart by calling `add_to_cart` with these arguments.
 
-You should have the following cart state:
+```json
+{"items": [{"name": "Eggs", "quantity": 2}]}
+```
 
-- N eggs
-- 1 milk
-- 2 avocados
-- 3 tomatoes
+For the next call, replace `<cartId>` with the first result's `structuredContent.cartId`.
+
+```json
+{"cartId": "<cartId>", "items": [{"name": "Eggs", "quantity": 1}]}
+```
+
+The widget now shows three eggs. If you omit `cartId` on the second call, the widget shows one egg in a new cart.

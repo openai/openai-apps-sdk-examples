@@ -12,6 +12,7 @@ type CartItem = {
 
 type CartWidgetState = {
   cartId?: string;
+  appliedAdditionIds?: string[];
   items?: CartItem[];
   [key: string]: unknown;
 };
@@ -158,8 +159,7 @@ function App() {
   const lastToolOutputRef = useRef<string>("__tool_output_unset__");
 
   useEffect(() => {
-    // Merge deltas (toolOutput) into the latest widgetState without
-    // and then update cartState. Runs whenever toolOutput changes.
+    // Merge the latest addition into the cart persisted by the host.
     if (toolOutput == null) {
       return;
     }
@@ -188,15 +188,18 @@ function App() {
       ? (toolOutput as { items?: CartItem[] }).items ?? []
       : [];
 
-    // Since we set `widgetSessionId` on the tool response, when the tool response returns
-    // widgetState should contain the state from the previous turn of conversation
-    // treat widgetState as the definitive local state, and add the new items
-    const baseState = widgetState ?? cartState ?? createDefaultCartState();
-    const baseItems = Array.isArray(baseState.items) ? baseState.items : [];
     const incomingCartId =
-      typeof (toolOutput as { cartId?: unknown } | null)?.cartId === "string"
-        ? (toolOutput as { cartId?: string }).cartId ?? undefined
-        : undefined;
+      typeof toolOutput.cartId === "string" ? toolOutput.cartId : undefined;
+    const previous: CartWidgetState = widgetState ?? cartState ?? createDefaultCartState();
+    const baseState =
+      incomingCartId && previous.cartId && previous.cartId !== incomingCartId
+        ? createDefaultCartState()
+        : previous;
+    const baseItems = Array.isArray(baseState.items) ? baseState.items : [];
+    // Identical additions are valid, but replaying a result after remount is not a new addition.
+    const additionId = typeof toolOutput.additionId === "string" ? toolOutput.additionId : undefined;
+    const applied = baseState.appliedAdditionIds ?? [];
+    if (additionId && applied.includes(additionId)) return;
 
     const itemsByName = new Map<string, CartItem>();
     for (const item of baseItems) {
@@ -207,7 +210,12 @@ function App() {
     // Add in the new items to create newState
     for (const item of incomingItems) {
       if (item?.name) {
-        itemsByName.set(item.name, { ...itemsByName.get(item.name), ...item });
+        const current = itemsByName.get(item.name);
+        itemsByName.set(item.name, {
+          ...current,
+          ...item,
+          quantity: (current?.quantity ?? 0) + item.quantity,
+        });
       }
     }
 
@@ -215,6 +223,7 @@ function App() {
     const nextState = {
       ...baseState,
       cartId: baseState.cartId ?? incomingCartId,
+      appliedAdditionIds: additionId ? [...applied, additionId] : applied,
       items: nextItems,
     };
 
