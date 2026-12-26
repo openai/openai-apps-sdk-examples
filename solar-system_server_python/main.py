@@ -173,6 +173,8 @@ def _normalize_planet(name: str) -> str | None:
         return DEFAULT_PLANET
 
     clean = "".join(ch for ch in key if ch.isalnum())
+    if not clean:
+        return None
 
     for planet in PLANETS:
         planet_key = "".join(ch for ch in planet.lower() if ch.isalnum())
